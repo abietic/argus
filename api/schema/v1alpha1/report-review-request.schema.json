@@ -45,9 +45,61 @@
       "pattern": "^[0-9a-f]{64}$"
     },
     "profile": {
-      "enum": ["lets-quant-report.v1", "lets-quant-market-report.v1"]
+      "enum": [
+        "lets-quant-report.v1",
+        "lets-quant-market-report.v1",
+        "api-migration-checks.v1"
+      ]
     },
     "evidence_sha256": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "profile": {
+            "const": "api-migration-checks.v1"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidence_sha256": {
+            "$ref": "#/$defs/apiMigrationEvidence"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "evidence_sha256": {
+            "$ref": "#/$defs/letsQuantEvidence"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "apiMigrationEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "facts.json",
+        "checks.csv"
+      ],
+      "properties": {
+        "facts.json": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "checks.csv": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "letsQuantEvidence": {
       "type": "object",
       "additionalProperties": false,
       "required": [

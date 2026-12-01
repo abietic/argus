@@ -76,7 +76,12 @@ func Run(ctx context.Context, store *local.Store, request contract.ReportReviewR
 		return nil, err
 	}
 	result := want
-	result.Findings, err = auditLetsQuant(inputs, request.Profile)
+	switch request.Profile {
+	case contract.APIMigrationChecksProfile:
+		result.Findings, err = auditAPIMigration(inputs)
+	default:
+		result.Findings, err = auditLetsQuant(inputs, request.Profile)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("evaluate frozen report: %w", err)
 	}
