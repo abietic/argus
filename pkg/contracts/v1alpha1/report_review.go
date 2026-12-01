@@ -16,6 +16,7 @@ const (
 	ReportReviewResultSchema     = "argus.report_review_result.v1alpha1"
 	LetsQuantReportProfile       = "lets-quant-report.v1"
 	LetsQuantMarketReportProfile = "lets-quant-market-report.v1"
+	APIMigrationChecksProfile    = "api-migration-checks.v1"
 	ReportReviewPassed           = "passed"
 	ReportReviewNeedsRework      = "rework_required"
 	MaxReportTaskRevision        = 1<<53 - 1
@@ -130,9 +131,9 @@ func (request ReportReviewRequest) Validate() error {
 	if err := validateReportDelivery(request.TaskID, request.TaskRevision, request.WorkerRunID, request.ArtifactID, request.ArtifactSHA256, request.Profile); err != nil {
 		return err
 	}
-	names := []string{"facts.json", "configured-costs.csv", "high-friction.csv", "delayed-execution.csv"}
+	names := reportEvidenceNames(request.Profile)
 	if len(request.EvidenceSHA256) != len(names) {
-		return fmt.Errorf("profile requires four exact evidence files")
+		return fmt.Errorf("profile %s requires its exact evidence files", request.Profile)
 	}
 	for _, name := range names {
 		if err := requireSHA256("evidence_sha256."+name, request.EvidenceSHA256[name]); err != nil {
@@ -170,10 +171,21 @@ func (result ReportReviewResult) Validate() error {
 func validateReportDelivery(task string, revision uint64, worker, artifact, digest, profile string) error {
 	if !reportReviewID.MatchString(task) || !reportReviewID.MatchString(worker) || !reportReviewID.MatchString(artifact) ||
 		revision == 0 || revision > MaxReportTaskRevision ||
-		(profile != LetsQuantReportProfile && profile != LetsQuantMarketReportProfile) {
+		reportEvidenceNames(profile) == nil {
 		return fmt.Errorf("invalid report delivery identity or unsupported profile")
 	}
 	return requireSHA256("artifact_sha256", digest)
+}
+
+func reportEvidenceNames(profile string) []string {
+	switch profile {
+	case LetsQuantReportProfile, LetsQuantMarketReportProfile:
+		return []string{"facts.json", "configured-costs.csv", "high-friction.csv", "delayed-execution.csv"}
+	case APIMigrationChecksProfile:
+		return []string{"facts.json", "checks.csv"}
+	default:
+		return nil
+	}
 }
 
 func DigestReportReviewRequest(request ReportReviewRequest) (string, error) {

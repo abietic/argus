@@ -1818,6 +1818,13 @@ argus report-review --store /absolute/reviewer-store \
   恢复，无需重建 staging。重复键的不同请求失败关闭，并发精确重试只保留一份结果。
   审核进程不访问 Task API 或运行模型。Rework 和 Accept 由 Switchback 原有命令处理。
 
+- `api-migration-checks.v1` 使用 `report.md`、`facts.json` 与 `checks.csv`。
+  `facts.json` 的版本为 `api-migration-checks.facts.v1`，记录变更标识
+  `change_ref`、`checks_sha256` 和 `check_count`。审核报告中唯一的 CSV 代码块。
+  表头固定为 `check_id,expected,observed`，最多 200 条且检查标识唯一。
+  审核逐项比较报告与已批准证据的字符串值，并返回缺项、值偏差、额外项或格式错误。
+  批准证据无效时任务失败。已有报告冻结、请求幂等和回执格式适用于该 Profile。
+
 ## 7. ReplaySpec
 
 ReplaySpec 必填：
